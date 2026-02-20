@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quantum-as-a-Service (QAAS)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            text-align: center;
+            padding: 40px;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            animation: fadeInDown 1s ease-in-out;
+        }
+
+        .card {
+            background: white;
+            color: black;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 950px;
+            margin: auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            animation: fadeInUp 1s ease-in-out;
+        }
+
+        input {
+            padding: 10px;
+            width: 60%;
+            margin: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #2a5298;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #1e3c72;
+            transform: scale(1.05);
+        }
+
+        .result-box {
+            margin-top: 20px;
+            text-align: left;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease;
+        }
+
+        .result-box.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .loader {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #2a5298;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .warehouse-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .warehouse {
+            padding: 15px;
+            margin: 10px;
+            border-radius: 10px;
+            background: #ddd;
+            min-width: 100px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .selected-classical {
+            background: #1e3c72;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .selected-quantum {
+            background: #2a5298;
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .circuit-img {
+            margin-top: 30px;
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            display: none;
+        }
+
+        .semiconductor-box {
+            margin-top: 40px;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            color: black;
+            text-align: left;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<h1>⚛️ Quantum-as-a-Service (QAAS)</h1>
+<p>Supply Chain & Semiconductor Yield Optimization using QAOA</p>
+<div style="max-width:950px;margin:20px auto;text-align:left;background:white;color:black;padding:15px;border-radius:10px;">
+    <p>
+        This platform demonstrates how Quantum Computing can be used to solve
+        real-world optimization problems. It compares a traditional Classical
+        approach with a Quantum algorithm (QAOA) to find the most cost-effective
+        configuration.
+    </p>
+    <p>
+        Simply enter costs separated by commas and click <b>Optimize</b> to see
+        how both methods perform.
+    </p>
+</div>
+
+<div class="card">
+
+    <h3>Enter Warehouse Costs (Supports 5+)</h3>
+    <input type="text" id="costs" value="4,2,6,3,5">
+    <br>
+    <button onclick="optimize()">Optimize</button>
+    <button onclick="downloadReport()">Download PDF Report</button>
+
+    <div class="loader" id="loader"></div>
+
+    <div class="result-box" id="resultBox">
+        <h3>Results</h3>
+        <p><strong>Classical Time:</strong> <span id="classicalTime"></span> sec</p>
+        <p><strong>Quantum Time:</strong> <span id="quantumTime"></span> sec</p>
+    </div>
+
+    <canvas id="costChart"></canvas>
+
+    <div class="warehouse-container" id="warehouseContainer"></div>
+
+    <h3 style="margin-top:40px;">🔬 QAOA Circuit Visualization</h3>
+    <img id="circuitImage" class="circuit-img">
+
+    <div class="semiconductor-box">
+        <h3>🏭 Semiconductor Industry Application</h3>
+        <p>
+            This QAAS prototype demonstrates how QAOA can optimize:
+        </p>
+        <ul>
+            <li>Wafer-to-machine allocation</li>
+            <li>Yield gap minimization</li>
+            <li>Test path selection</li>
+            <li>Fab scheduling optimization</li>
+        </ul>
+        <p>
+            Quantum optimization enables scalable combinatorial problem solving
+            beyond classical brute-force approaches.
+        </p>
+    </div>
+    <div style="margin-top:30px;padding:15px;background:#f0f0f0;color:black;border-radius:10px;text-align:left;">
+    <h3>Why This Matters for Semiconductor Industries</h3>
+    <p>
+        Semiconductor manufacturing involves complex decision-making problems
+        such as machine allocation, yield optimization, and scheduling.
+        These problems grow very quickly in complexity as the number of variables increases.
+    </p>
+    <p>
+        Quantum optimization techniques like QAOA offer a scalable way to
+        explore many possible configurations simultaneously, making them
+        promising for reducing yield gaps and improving operational efficiency.
+    </p>
+</div>
+
+</div>
+
+<script>
+
+let chart;
+let lastData = null;
+
+async function optimize() {
+
+    document.getElementById("loader").style.display = "block";
+
+    const costsInput = document.getElementById("costs").value;
+    const costs = costsInput.split(",").map(Number);
+
+    const response = await fetch("/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ costs: costs })
+    });
+
+    const data = await response.json();
+    lastData = data;
+
+    document.getElementById("loader").style.display = "none";
+
+    document.getElementById("classicalTime").innerText = data.classical_time.toFixed(5);
+    document.getElementById("quantumTime").innerText = data.quantum_time.toFixed(5);
+
+    document.getElementById("resultBox").classList.add("show");
+
+    // Load circuit image dynamically
+    const circuitImg = document.getElementById("circuitImage");
+    circuitImg.src = data.circuit_image + "?t=" + new Date().getTime();
+    circuitImg.style.display = "block";
+
+    const ctx = document.getElementById("costChart").getContext("2d");
+    if (chart) chart.destroy();
+
+    chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: ["Classical Cost", "Quantum Cost"],
+            datasets: [{
+                label: "Minimum Cost",
+                data: [
+                    data.classical_result.minimum_cost,
+                    data.quantum_result.minimum_cost
+                ],
+                backgroundColor: ["#1e3c72", "#2a5298"]
+            }]
+        }
+    });
+
+    const container = document.getElementById("warehouseContainer");
+    container.innerHTML = "";
+
+    costs.forEach((cost, index) => {
+        const div = document.createElement("div");
+        div.classList.add("warehouse");
+        div.innerText = "W" + (index + 1) + " ($" + cost + ")";
+
+        if (data.classical_result.solution[index] === 1) {
+            div.classList.add("selected-classical");
+        }
+
+        if (data.quantum_result.solution[index] === 1) {
+            div.classList.add("selected-quantum");
+        }
+
+        container.appendChild(div);
+    });
+}
+
+async function downloadReport() {
+    if (!lastData) {
+        alert("Run optimization first!");
+        return;
+    }
+
+    const response = await fetch("/download_pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lastData)
+    });
+
+    const data = await response.json();
+
+    window.open(data.pdf_url, "_blank");
+}
+
+</script>
+
+</body>
+</html>
